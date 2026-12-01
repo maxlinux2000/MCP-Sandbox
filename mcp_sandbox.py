@@ -23,6 +23,23 @@ MAX_READ = 200_000       # caracteres al leer un archivo
 MAX_WRITE = 1_000_000    # bytes al escribir un archivo
 MAX_LIST = 500           # archivos listados
 
+# La protección anti DNS-rebinding de la librería rechaza el Origin de las extensiones del
+# navegador (moz-extension://<uuid>, chrome-extension://<id>), que es el que usa Page Assist.
+# Una página web nunca puede enviar un Origin con esquema de extensión, así que se aceptan;
+# el resto de comprobaciones (Host, Origin web) siguen activas.
+from mcp.server import transport_security as _ts  # noqa: E402
+
+_orig_validate_origin = _ts.TransportSecurityMiddleware._validate_origin
+
+
+def _validate_origin_allow_extensions(self, origin):
+    if origin and origin.startswith(("moz-extension://", "chrome-extension://")):
+        return True
+    return _orig_validate_origin(self, origin)
+
+
+_ts.TransportSecurityMiddleware._validate_origin = _validate_origin_allow_extensions
+
 mcp = FastMCP("Docker Sandbox Bridge", host=HOST, port=PORT)
 
 
