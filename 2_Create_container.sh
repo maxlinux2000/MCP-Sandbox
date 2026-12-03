@@ -38,9 +38,11 @@ dk run -d --name "$CONTAINER_NAME" \
   --cap-add KILL --cap-add SETGID --cap-add SETUID --cap-add SETFCAP \
   --cap-add SYS_CHROOT --cap-add NET_BIND_SERVICE \
   --security-opt no-new-privileges \
+  --sysctl 'net.ipv4.ping_group_range=0 2147483647' \
   -v "$WORKSPACE_HOST":/workspace \
   "$IMAGE_NAME" >/dev/null
 
 sleep 1
-dk exec "$CONTAINER_NAME" bash -c 'echo "Usuario: $(whoami)"; curl -sS -m 8 -o /dev/null -w "Internet: HTTP %{http_code}\n" https://example.com' \
+dk exec "$CONTAINER_NAME" bash -c 'echo "Usuario: $(whoami)"; curl -sS -m 8 -o /dev/null -w "Internet: HTTP %{http_code}\n" https://example.com; ping -c1 -W3 1.1.1.1 >/dev/null && echo "Ping: OK"' \
   || warn "El contenedor arrancó pero no pudo comprobar internet."
+
